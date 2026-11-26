@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bill generator</title>
+<style>
+  :root {
+    --ink: #111;
+    --line: #111;
+    --muted: #5c5c5c;
+    --paper: #fff;
+    --stage: #e4e0d8;
+    --panel: #f7f6f3;
+    --amt: 28mm;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+  }
+
+  body {
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    color: var(--ink);
+    background: var(--panel);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .app {
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    align-items: stretch;
+  }
+
+  .editor {
+    width: 400px;
+    flex: 0 0 400px;
+    background: #fff;
+    border-right: 1px solid #e2e0da;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .editor-scroll {
+    overflow: auto;
+    padding: 22px 20px 12px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+  }
+
+  .brand p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .section {
+    margin-top: 20px;
+  }
+
+  .section h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6b6b6b;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .grid-2 > * { min-width: 0; }
+
+  label.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: #333;
+    margin-bottom: 10px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  label.field.span-2 { grid-column: 1 / -1; }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  textarea {
+    font: inherit;
+    font-size: 16px;
+    color: #111;
+    background: #fff;
+    border: 1px solid #d0cdc6;
+    border-radius: 6px;
+    padding: 8px 10px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  textarea { resize: vertical; min-height: 52px; }
+
+  input:focus, textarea:focus {
+    outline: 2px solid #111;
+    outline-offset: 0;
+    border-color: #111;
+  }
+
+  .check {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 13px;
+    margin: 4px 0 12px;
+  }
+
+  .check input {
+    width: 22px;
+    height: 22px;
+    margin-top: 0;
+    flex: 0 0 auto;
+  }
+
+  .check small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+
+  .item {
+    border: 1px solid #e4e1da;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+    background: #fcfcfb;
+  }
+
+  .item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .item-no {
+    font-size: 12px;
+    font-weight: 650;
+    color: #444;
+  }
+
+  .line-calc {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #555;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nums {
+    display: grid;
+    grid-template-columns: 1fr 1fr 0.85fr;
+    gap: 8px;
+  }
+
+  .nums label.field { margin-bottom: 0; }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+
+  button.linkish {
+    background: none;
+    border: 0;
+    color: #8a3b32;
+    min-height: 44px;
+    padding: 8px 4px;
+    font-size: 14px;
+  }
+
+  button.add {
+    width: 100%;
+    background: #fff;
+    border: 1px dashed #b9b5ad;
+    min-height: 44px;
+    padding: 10px 12px;
+    color: #222;
+  }
+
+  button.add:hover { border-color: #111; }
+
+  .summary {
+    display: grid;
+    gap: 4px;
+    background: #f6f5f2;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+  }
+
+  .summary div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .summary .net {
+    font-weight: 700;
+    padding-top: 4px;
+    border-top: 1px solid #e1ddd6;
+    margin-top: 2px;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 20px 16px;
+    border-top: 1px solid #eee;
+    background: #fff;
+  }
+
+  button.primary {
+    flex: 1 1 100%;
+    background: #111;
+    color: #fff;
+    border: 0;
+    min-height: 48px;
+    padding: 12px 14px;
+    font-weight: 650;
+  }
+
+  button.primary:hover { background: #2a2a2a; }
+
+  button.ghost {
+    flex: 1;
+    background: #fff;
+    border: 1px solid #d0cdc6;
+    min-height: 44px;
+    padding: 10px 10px;
+  }
+
+  button.ghost:hover { border-color: #111; }
+
+  .hint {
+    flex: 1 1 100%;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .view-switch { display: none; }
+
+  .preview-print { display: none; }
+
+  .stage {
+    flex: 1;
+    height: 100vh;
+    background: var(--stage);
+    overflow: auto;
+    padding: 28px 20px 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .sheet-frame {
+    width: min(210mm, 100%);
+    overflow: hidden;
+  }
+
+  .sheet {
+    width: 210mm;
+    height: 297mm;
+    background: var(--paper);
+    color: #000;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.16);
+    padding: 12mm 13mm 11mm;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 11pt;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sheet.grow {
+    height: auto;
+    min-height: 297mm;
+  }
+
+  .doc-title {
+    margin: 0 0 5mm;
+    text-align: center;
+    font-size: 16pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .head {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    border: 1px solid var(--line);
+    min-height: 38mm;
+  }
+
+  .party {
+    padding: 3.2mm 4mm 3mm;
+  }
+
+  .ms {
+    font-weight: 700;
+    font-size: 12pt;
+  }
+
+  .cust { text-transform: uppercase; }
+
+  .trn {
+    margin-top: 8mm;
+    font-size: 11pt;
+  }
+
+  .meta {
+    border-left: 1px solid var(--line);
+    padding: 2.2mm 3.2mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+  }
+
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 4mm;
+    align-items: baseline;
+  }
+
+  .meta-row .val {
+    text-align: right;
+    word-break: break-word;
+  }
+
+  .meta-row .inv {
+    font-weight: 700;
+    font-size: 12pt;
+  }
+
+  .lines-wrap {
+    flex: 1 1 auto;
+    min-height: 40mm;
+    margin-top: 4mm;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+  }
+
+  table.lines {
+    width: 100%;
+    height: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    flex: 1;
+  }
+
+  table.lines th,
+  table.lines td {
+    border-right: 1px solid var(--line);
+  }
+
+  table.lines th:last-child,
+  table.lines td:last-child { border-right: 0; }
+
+  table.lines th {
+    border-bottom: 1px solid var(--line);
+    font-size: 8.5pt;
+    font-weight: 700;
+    text-align: center;
+    padding: 1.5mm 1mm;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+
+  table.lines td {
+    vertical-align: top;
+    padding: 1.2mm 1.3mm;
+    font-size: 10.5pt;
+  }
+
+  table.lines tr.item:first-child td { padding-top: 1.8mm; }
+
+  td.c, th.c { text-align: center; }
+  td.r { text-align: right; font-variant-numeric: tabular-nums; }
+  td.desc { word-wrap: break-word; }
+
+  tr.fill td {
+    height: 100%;
+    padding: 0;
+  }
+
+  .foot {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    border: 1px solid var(--line);
+    border-top: 0;
+    min-height: 22mm;
+  }
+
+  .words {
+    padding: 2.4mm 3mm;
+    align-self: center;
+    line-height: 1.35;
+  }
+
+  .tot {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tot-row {
+    display: grid;
+    grid-template-columns: auto var(--amt);
+    flex: 1;
+    min-height: 7.2mm;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tot-row:last-child { border-bottom: 0; }
+
+  .tot-row .k,
+  .tot-row .v {
+    padding: 1.3mm 2mm;
+    display: flex;
+    align-items: center;
+  }
+
+  .tot-row .k {
+    justify-content: flex-end;
+    text-align: right;
+    font-weight: 700;
+    font-size: 10.5pt;
+    padding-left: 6mm;
+    white-space: nowrap;
+  }
+
+  .tot-row .v {
+    justify-content: flex-end;
+    text-align: right;
+    border-left: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+    font-size: 10.5pt;
+  }
+
+  .tot-row.net .v {
+    font-weight: 700;
+    font-size: 12pt;
+  }
+
+  @media (max-width: 1100px) {
+    .app {
+      flex-direction: column;
+      height: auto;
+      width: 100%;
+      max-width: 100%;
+      overflow: visible;
+    }
+    .editor, .stage, .sheet-frame, .editor-scroll, .view-switch {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .editor {
+      flex: none;
+      height: auto;
+      overflow: visible;
+      border-right: 0;
+      border-bottom: 1px solid #e2e0da;
+    }
+    .editor-scroll { overflow: visible; }
+    .stage { height: auto; overflow: visible; padding: 16px 12px 32px; }
+    .sheet-frame { overflow: hidden; }
+    .sheet {
+      zoom: min(1, calc((100vw - 32px) / 210mm));
+    }
+  }
+
+  @media (max-width: 820px) {
+    body { overflow-x: hidden; }
+    .app, .editor, .editor-scroll, .stage { max-width: 100%; }
+    .view-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #fff;
+      border-bottom: 1px solid #e2e0da;
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .view-switch button {
+      border: 0;
+      border-radius: 0;
+      background: #fff;
+      min-height: 48px;
+      font-weight: 650;
+      color: #666;
+    }
+
+    .view-switch button.is-active {
+      color: #111;
+      box-shadow: inset 0 -2px 0 #111;
+    }
+
+    body.mode-form .stage { display: none; }
+    body.mode-preview .editor { display: none; }
+
+    body.mode-form .editor {
+      width: 100%;
+      height: calc(100vh - 48px);
+      height: calc(100dvh - 48px - env(safe-area-inset-top));
+      overflow: hidden;
+      border-bottom: 0;
+    }
+
+    body.mode-form .editor-scroll {
+      overflow: auto;
+      flex: 1 1 auto;
+      min-height: 0;
+      padding-bottom: 8px;
+    }
+
+    body.mode-form .actions {
+      padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    }
+
+    body.mode-preview .stage {
+      display: flex;
+      height: auto;
+      overflow: visible;
+      padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+    }
+
+    body.mode-preview .preview-print { display: block; width: 100%; margin: 0 0 12px; }
+  }
+
+  @media print {
+    body { background: #fff; }
+    .view-switch, .preview-print { display: none !important; }
+    .editor { display: none !important; }
+    .app { display: block; height: auto; overflow: visible; }
+    .stage {
+      padding: 0;
+      background: #fff;
+      overflow: visible;
+      display: block !important;
+      height: auto;
+    }
+    .sheet-frame {
+      width: auto !important;
+      max-width: none !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+    .sheet {
+      transform: none !important;
+      zoom: 1 !important;
+      box-shadow: none;
+      width: auto;
+      height: 277mm;
+      min-height: 277mm;
+      margin: 0;
+      padding: 0;
+    }
+    .sheet.grow { height: auto; min-height: 277mm; }
+    @page { size: A4; margin: 10mm; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="view-switch" role="tablist" aria-label="Choose what to show">
+    <button type="button" id="showForm" class="is-active" role="tab">Form</button>
+    <button type="button" id="showPreview" role="tab">Preview</button>
+  </div>
+  <aside class="editor">
+    <div class="editor-scroll">
+      <div class="brand">
+        <h1>Bill generator</h1>
+        <p>Fill in the estimate. On a phone, use Preview to see the page. It follows your template and can be printed or saved as PDF.</p>
+      </div>
+
+      <section class="section">
+        <h2>Document</h2>
+        <label class="field">Title
+          <input id="title" type="text" value="ESTIMATE" autocomplete="off">
+        </label>
+        <div class="grid-2">
+          <label class="field">Date
+            <input id="date" type="date">
+          </label>
+          <label class="field">Invoice No.
+            <input id="invoiceNo" type="text" autocomplete="off">
+          </label>
+          <label class="field">Cust. LPO
+            <input id="lpo" type="text" autocomplete="off">
+          </label>
+          <label class="field">Sales Man
+            <input id="salesman" type="text" autocomplete="off" placeholder="STAFF">
+          </label>
+        </div>
+        <label class="field">Pay Terms
+          <input id="payTerms" type="text" autocomplete="off">
+        </label>
+      </section>
+
+      <section class="section">
+        <h2>Customer</h2>
+        <label class="field">M/s.
+          <input id="customer" type="text" autocomplete="off">
+        </label>
+        <label class="field">TRN
+          <input id="trn" type="text" autocomplete="off">
+        </label>
+      </section>
+
+      <section class="section">
+        <h2>Lines</h2>
+        <div id="items"></div>
+        <button type="button" class="add" id="addLine">Add line</button>
+      </section>
+
+      <section class="section">
+        <h2>Totals</h2>
+        <label class="check">
+          <input id="chargeVat" type="checkbox" checked>
+          <span>Charge VAT
+            <small>Uncheck to print the VAT rate and keep the VAT amount at 0.00, the way the sample estimate does.</small>
+          </span>
+        </label>
+        <div class="summary" id="summary"></div>
+        <label class="field">Amount in words
+          <textarea id="words" placeholder="Leave blank to fill this in automatically"></textarea>
+        </label>
+      </section>
+    </div>
+    <div class="actions">
+      <button type="button" class="primary" id="printBtn">Print / Save PDF</button>
+      <button type="button" class="ghost" id="exampleBtn">Load example</button>
+      <button type="button" class="ghost" id="resetBtn">Reset</button>
+      <p class="hint">In the print dialog, choose A4 and set margins to Default. Turn off headers and footers for a clean page.</p>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <button type="button" class="primary preview-print" id="previewPrint">Print / Save PDF</button>
+    <div class="sheet-frame" id="sheetFrame">
+      <article class="sheet" id="sheet" aria-label="Estimate preview"></article>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = "bill-generator-v1";
+  const ones = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+  const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  let items = [];
+
+  function uid() {
+    return Math.random().toString(36).slice(2, 10);
+  }
+
+  function todayISO() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function blankItem() {
+    return { id: uid(), description: "", qty: "", price: "", vat: "5" };
+  }
+
+  function esc(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatDate(iso) {
+    if (!iso) return "";
+    const parts = iso.split("-");
+    if (parts.length !== 3) return "";
+    const y = Number(parts[0]);
+    const m = Number(parts[1]);
+    const d = Number(parts[2]);
+    if (!y || !m || !d) return "";
+    return String(d).padStart(2, "0") + "-" + months[m - 1] + "-" + y;
+  }
+
+  function formatCents(cents) {
+    return (cents / 100).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function formatQty(n) {
+    return n.toLocaleString("en-US", {
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3
+    });
+  }
+
+  function formatRate(n) {
+    if (!Number.isFinite(n)) return "";
+    const rounded = Math.round(n * 100) / 100;
+    return String(rounded) + "%";
+  }
+
+  function underThousand(n) {
+    const parts = [];
+    if (n >= 100) {
+      parts.push(ones[Math.floor(n / 100)] + " Hundred");
+      n %= 100;
+    }
+    if (n >= 20) {
+      const ten = tens[Math.floor(n / 10)];
+      const one = ones[n % 10];
+      parts.push(one ? ten + "-" + one : ten);
+    } else if (n > 0) {
+      parts.push(ones[n]);
+    }
+    if (parts.length === 2 && parts[0].endsWith("Hundred")) {
+      return parts[0] + " and " + parts[1];
+    }
+    return parts.join(" ");
+  }
+
+  function integerWords(n) {
+    if (n === 0) return "Zero";
+    const scales = [[1000000000, "Billion"], [1000000, "Million"], [1000, "Thousand"]];
+    const parts = [];
+    let rest = n;
+    for (let i = 0; i < scales.length; i++) {
+      const value = scales[i][0];
+      const label = scales[i][1];
+      if (rest >= value) {
+        parts.push(underThousand(Math.floor(rest / value)) + " " + label);
+        rest %= value;
+      }
+    }
+    if (rest > 0) parts.push(underThousand(rest));
+    return parts.join(" ");
+  }
+
+  function amountWords(cents) {
+    const abs = Math.abs(cents);
+    const dirhams = Math.floor(abs / 100);
+    const fils = abs % 100;
+    if (dirhams === 0 && fils === 0) return "Zero AED Only";
+    if (fils === 0) return integerWords(dirhams) + " AED Only";
+    const filLabel = fils === 1 ? "Fil" : "Fils";
+    if (dirhams === 0) return integerWords(fils) + " " + filLabel + " Only";
+    return integerWords(dirhams) + " AED and " + integerWords(fils) + " " + filLabel + " Only";
+  }
+
+  function readItemsFromDom() {
+    const nodes = document.querySelectorAll("#items .item");
+    items = Array.from(nodes).map(function (node) {
+      return {
+        id: node.dataset.id,
+        description: node.querySelector("[data-field=description]").value,
+        qty: node.querySelector("[data-field=qty]").value,
+        price: node.querySelector("[data-field=price]").value,
+        vat: node.querySelector("[data-field=vat]").value
+      };
+    });
+  }
+
+  function readState() {
+    readItemsFromDom();
+    return {
+      title: document.getElementById("title").value,
+      date: document.getElementById("date").value,
+      invoiceNo: document.getElementById("invoiceNo").value,
+      lpo: document.getElementById("lpo").value,
+      salesman: document.getElementById("salesman").value,
+      payTerms: document.getElementById("payTerms").value,
+      customer: document.getElementById("customer").value,
+      trn: document.getElementById("trn").value,
+      chargeVat: document.getElementById("chargeVat").checked,
+      words: document.getElementById("words").value,
+      items: items
+    };
+  }
+
+  function applyState(state) {
+    document.getElementById("title").value = state.title || "ESTIMATE";
+    document.getElementById("date").value = state.date || "";
+    document.getElementById("invoiceNo").value = state.invoiceNo || "";
+    document.getElementById("lpo").value = state.lpo || "";
+    document.getElementById("salesman").value = state.salesman || "";
+    document.getElementById("payTerms").value = state.payTerms || "";
+    document.getElementById("customer").value = state.customer || "";
+    document.getElementById("trn").value = state.trn || "";
+    document.getElementById("chargeVat").checked = state.chargeVat !== false;
+    document.getElementById("words").value = state.words || "";
+    items = (state.items && state.items.length ? state.items : [blankItem()]).map(function (item) {
+      return {
+        id: item.id || uid(),
+        description: item.description || "",
+        qty: item.qty === 0 ? "0" : (item.qty || ""),
+        price: item.price === 0 ? "0" : (item.price || ""),
+        vat: item.vat === 0 ? "0" : (item.vat ?? "5")
+      };
+    });
+    renderItems();
+  }
+
+  function compute(state) {
+    let before = 0;
+    let vatSum = 0;
+    const printed = [];
+    const hints = [];
+    state.items.forEach(function (item) {
+      const qty = Number(item.qty) || 0;
+      const price = Number(item.price) || 0;
+      const rate = Number(item.vat) || 0;
+      const amountCents = Math.round(qty * price * 100);
+      const vatCents = state.chargeVat ? Math.round(amountCents * rate / 100) : 0;
+      const desc = String(item.description || "").trim();
+      hints.push({ id: item.id, amountCents: amountCents, vatCents: vatCents });
+      if (desc || qty || price) {
+        printed.push({
+          desc: desc,
+          qty: qty,
+          price: price,
+          rate: rate,
+          amountCents: amountCents,
+          vatCents: vatCents
+        });
+        before += amountCents;
+        vatSum += vatCents;
+      }
+    });
+    return { printed: printed, hints: hints, before: before, vat: vatSum, net: before + vatSum };
+  }
+
+  function renderItems() {
+    const root = document.getElementById("items");
+    root.innerHTML = items.map(function (item, index) {
+      return (
+        '<div class="item" data-id="' + esc(item.id) + '">' +
+          '<div class="item-top">' +
+            '<span class="item-no">Line ' + (index + 1) + '</span>' +
+            '<button type="button" class="linkish remove">Remove</button>' +
+          '</div>' +
+          '<label class="field">Description' +
+            '<input data-field="description" type="text" value="' + esc(item.description) + '" autocomplete="off">' +
+          '</label>' +
+          '<div class="nums">' +
+            '<label class="field">Qty<input data-field="qty" type="number" min="0" step="0.001" value="' + esc(item.qty) + '"></label>' +
+            '<label class="field">Unit price<input data-field="price" type="number" min="0" step="0.01" value="' + esc(item.price) + '"></label>' +
+            '<label class="field">VAT %<input data-field="vat" type="number" min="0" step="0.01" value="' + esc(item.vat) + '"></label>' +
+          '</div>' +
+          '<div class="line-calc" data-hint="' + esc(item.id) + '"></div>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  function formatMoney(n) {
+    return (Number(n) || 0).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function renderSheet(state, totals) {
+    const words = state.words.trim() || amountWords(totals.net);
+    const body = totals.printed.map(function (row, index) {
+      return (
+        "<tr class=\"item\">" +
+          "<td class=\"c\">" + (index + 1) + "</td>" +
+          "<td class=\"desc\">" + esc(row.desc) + "</td>" +
+          "<td class=\"r\">" + formatQty(row.qty) + "</td>" +
+          "<td class=\"r\">" + formatMoney(row.price) + "</td>" +
+          "<td class=\"c\">" + formatRate(row.rate) + "</td>" +
+          "<td class=\"r\">" + formatCents(row.vatCents) + "</td>" +
+          "<td class=\"r\">" + formatCents(row.amountCents) + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+
+    const sheet = document.getElementById("sheet");
+    sheet.classList.toggle("grow", totals.printed.length > 16);
+    sheet.innerHTML =
+      '<h1 class="doc-title">' + esc(state.title.trim() || "ESTIMATE") + "</h1>" +
+      '<div class="head">' +
+        '<div class="party">' +
+          '<div class="ms">M/s. <span class="cust">' + esc(state.customer) + "</span></div>" +
+          '<div class="trn">TRN : ' + esc(state.trn) + "</div>" +
+        "</div>" +
+        '<div class="meta">' +
+          metaRow("Date", esc(formatDate(state.date)), "") +
+          metaRow("Invoice No.", esc(state.invoiceNo), "inv") +
+          metaRow("Cust. LPO", esc(state.lpo), "") +
+          metaRow("Sales Man", esc(state.salesman), "") +
+          metaRow("Pay Terms", esc(state.payTerms), "") +
+        "</div>" +
+      "</div>" +
+      '<div class="lines-wrap"><table class="lines">' +
+        "<colgroup>" +
+          '<col style="width:11mm">' +
+          "<col>" +
+          '<col style="width:22mm">' +
+          '<col style="width:24mm">' +
+          '<col style="width:16mm">' +
+          '<col style="width:26mm">' +
+          '<col style="width:var(--amt)">' +
+        "</colgroup>" +
+        "<thead><tr>" +
+          "<th>S#</th><th>DESCRIPTION</th><th>QTY</th><th>UNIT PRICE</th><th>VAT %</th><th>VAT AMOUNT</th><th>AMOUNT</th>" +
+        "</tr></thead>" +
+        "<tbody>" + body + '<tr class="fill"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody>' +
+      "</table></div>" +
+      '<div class="foot">' +
+        '<div class="words">In words : ' + esc(words) + "</div>" +
+        '<div class="tot">' +
+          totRow("Amount Before VAT", formatCents(totals.before), "") +
+          totRow("VAT Amount", formatCents(totals.vat), "") +
+          totRow("Net Amount", formatCents(totals.net), "net") +
+        "</div>" +
+      "</div>";
+
+    const titleBits = [state.title.trim() || "Estimate", state.invoiceNo.trim()].filter(Boolean);
+    document.title = titleBits.join(" ") || "Bill generator";
+
+    document.getElementById("summary").innerHTML =
+      "<div><span>Amount before VAT</span><span>" + formatCents(totals.before) + "</span></div>" +
+      "<div><span>VAT amount</span><span>" + formatCents(totals.vat) + "</span></div>" +
+      '<div class="net"><span>Net amount</span><span>' + formatCents(totals.net) + "</span></div>";
+
+    totals.hints.forEach(function (hint) {
+      const el = document.querySelector('[data-hint="' + hint.id + '"]');
+      if (!el) return;
+      el.textContent = "Amount " + formatCents(hint.amountCents) + " · VAT " + formatCents(hint.vatCents);
+    });
+  }
+
+  function metaRow(label, value, extra) {
+    return '<div class="meta-row"><span>' + label + '</span><span class="val ' + extra + '">' + value + "</span></div>";
+  }
+
+  function totRow(label, value, extra) {
+    return '<div class="tot-row ' + extra + '"><span class="k">' + label + '</span><span class="v">' + value + "</span></div>";
+  }
+
+  function refresh() {
+    const state = readState();
+    const totals = compute(state);
+    renderSheet(state, totals);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      /* ignore quota / private mode */
+    }
+  }
+
+  function exampleState() {
+    return {
+      title: "ESTIMATE",
+      customer: "MUHAMMED SOUDI",
+      trn: "",
+      date: "2026-11-07",
+      invoiceNo: "10145740",
+      lpo: "",
+      salesman: "STAFF",
+      payTerms: "",
+      chargeVat: false,
+      words: "",
+      items: [
+        { id: uid(), description: "X9 VIOLENT FAN", qty: "180", price: "19", vat: "5" },
+        { id: uid(), description: "CAMPING LIGHT YD2324", qty: "96", price: "35", vat: "5" }
+      ]
+    };
+  }
+
+  function boot() {
+    const params = new URLSearchParams(location.search);
+    if (params.has("example")) {
+      applyState(exampleState());
+    } else {
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      } catch (err) {
+        saved = null;
+      }
+      if (saved && typeof saved === "object") {
+        applyState(saved);
+      } else {
+        applyState({
+          title: "ESTIMATE",
+          date: todayISO(),
+          chargeVat: true,
+          items: [blankItem(), blankItem()]
+        });
+      }
+    }
+    refresh();
+    setMode(params.get("view") === "preview" ? "preview" : "form");
+  }
+
+  document.getElementById("items").addEventListener("input", refresh);
+  document.getElementById("items").addEventListener("click", function (event) {
+    const button = event.target.closest(".remove");
+    if (!button) return;
+    readItemsFromDom();
+    const card = button.closest(".item");
+    items = items.filter(function (item) { return item.id !== card.dataset.id; });
+    if (!items.length) items.push(blankItem());
+    renderItems();
+    refresh();
+  });
+
+  ["title", "date", "invoiceNo", "lpo", "salesman", "payTerms", "customer", "trn", "words"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", refresh);
+  });
+  document.getElementById("chargeVat").addEventListener("change", refresh);
+
+  document.getElementById("addLine").addEventListener("click", function () {
+    readItemsFromDom();
+    items.push(blankItem());
+    renderItems();
+    refresh();
+    const fields = document.querySelectorAll("#items [data-field=description]");
+    fields[fields.length - 1].focus();
+  });
+
+  function narrowScreen() {
+    return window.matchMedia("(max-width: 820px)").matches;
+  }
+
+  function setMode(mode) {
+    const form = mode !== "preview";
+    document.body.classList.toggle("mode-form", form && narrowScreen());
+    document.body.classList.toggle("mode-preview", !form && narrowScreen());
+    document.getElementById("showForm").classList.toggle("is-active", form);
+    document.getElementById("showPreview").classList.toggle("is-active", !form);
+  }
+
+  document.getElementById("showForm").addEventListener("click", function () {
+    setMode("form");
+  });
+  document.getElementById("showPreview").addEventListener("click", function () {
+    setMode("preview");
+  });
+
+  window.addEventListener("resize", function () {
+    setMode(document.body.classList.contains("mode-preview") ? "preview" : "form");
+  });
+
+  document.getElementById("printBtn").addEventListener("click", function () {
+    window.print();
+  });
+  document.getElementById("previewPrint").addEventListener("click", function () {
+    window.print();
+  });
+
+  document.getElementById("exampleBtn").addEventListener("click", function () {
+    applyState(exampleState());
+    refresh();
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", function () {
+    if (!confirm("Clear this bill and start again?")) return;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+    applyState({
+      title: "ESTIMATE",
+      date: todayISO(),
+      chargeVat: true,
+      customer: "",
+      trn: "",
+      invoiceNo: "",
+      lpo: "",
+      salesman: "",
+      payTerms: "",
+      words: "",
+      items: [blankItem(), blankItem()]
+    });
+    refresh();
+  });
+
+  document.querySelector(".editor").addEventListener("wheel", function (event) {
+    if (document.activeElement && document.activeElement.type === "number") {
+      event.preventDefault();
+    }
+  }, { passive: false });
+
+  boot();
+})();
+</script>
+</body>
+</html>
